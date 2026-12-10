@@ -1,0 +1,30 @@
+# Copie para .github/workflows/nexia-review.yml no repositório do projeto.
+# Roda na máquina/contêiner "nexia" (self-hosted), onde está o runner do Nexia e o Claude Code.
+# O nome do job (nexia-review) é o check que o ruleset deve exigir.
+name: Nexia Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: nexia-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  nexia-review:
+    # Nunca roda PR de fork nem draft na máquina self-hosted.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    runs-on: [self-hosted, nexia]
+    timeout-minutes: 40
+    steps:
+      - name: Review pelo runner do Nexia
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node /opt/nexia-code/runner/github/review-pr.mjs
